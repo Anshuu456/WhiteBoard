@@ -12,20 +12,31 @@ const boardRoutes = require('./routes/boards');
 const app = express();
 const server = http.createServer(app);
 
-// Allow frontend dev server origin
+// Allow frontend origin — set FRONTEND_URL env var to your Vercel URL
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 const io = new Server(server, {
   cors: {
-    origin: ['http://localhost:5173', 'http://localhost:3000'],
+    origin: allowedOrigins,
     methods: ['GET', 'POST'],
+    credentials: true,
   },
 });
 
-app.use(cors());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: '5mb' })); // Strokes can be large
 
-// Health check
+// Health check + keep-alive ping (used by UptimeRobot to prevent cold starts)
 app.get('/', (req, res) => {
   res.send('Whiteboard server is running 🎨');
+});
+
+app.get('/ping', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 // ------------- API Routes -------------
